@@ -75,8 +75,14 @@
     <string name="miss_trigger_title">MISS TRIGGER</string>
     <string name="miss_trigger_text">Tapping empty spaces or letting tiles fall through ends your run immediately.</string>
     <string name="got_it_lets_play">GOT IT, LET\'S PLAY!</string>
-    <string name="cd_github">Open GitHub repository</string>
-    <string name="cd_support">Support on Ko-fi</string>
+    <string name="background_section">BACKGROUND</string>
+    <string name="background_image">Background Image</string>
+    <string name="background_default">Default theme background</string>
+    <string name="background_custom">Custom image set</string>
+    <string name="choose_image">Choose Image</string>
+    <string name="clear_background">Clear</string>
+    <string name="background_error">Could not load selected image.</string>
+    <string name="cd_background_preview">Selected background preview</string>
     <string name="cd_home_tab">Home</string>
     <string name="cd_settings_tab">Settings</string>
     <string name="cd_play_song">Play song</string>
@@ -86,4 +92,5 @@
     <string name="cd_resume">Resume</string>
     <string name="cd_star_filled">Earned star</string>
     <string name="cd_star_empty">Unearned star</string>
+    <string name="error_audio_unplayable">Could not play this audio file. Please try re-importing it.</string>
 </resources>

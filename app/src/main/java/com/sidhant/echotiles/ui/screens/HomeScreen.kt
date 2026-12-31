@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
@@ -76,9 +75,7 @@ import com.sidhant.echotiles.model.SongItem
 import com.sidhant.echotiles.service.AudioService
 import com.sidhant.echotiles.service.Haptics
 import com.sidhant.echotiles.service.StorageService
-import com.sidhant.echotiles.ui.theme.ErrorRed
 import com.sidhant.echotiles.ui.theme.FredokaFontFamily
-import com.sidhant.echotiles.ui.theme.GitHubStarYellow
 import com.sidhant.echotiles.ui.theme.LocalEchoTheme
 import com.sidhant.echotiles.ui.theme.StarGold
 import kotlin.math.roundToInt
@@ -100,46 +97,10 @@ fun HomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(Color.Transparent)
             .statusBarsPadding()
     ) {
-        // Top action bar matching Flutter AppBar (GitHub star + Ko-fi heart)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = {
-                    haptics.select()
-                    openExternalUrl(context, "https://github.com/sidhant947/EchoTiles")
-                },
-                modifier = Modifier.testTag("github_star_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Star,
-                    contentDescription = stringResource(R.string.cd_github),
-                    tint = GitHubStarYellow,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            IconButton(
-                onClick = {
-                    haptics.select()
-                    openExternalUrl(context, "https://ko-fi.com/sidhant947")
-                },
-                modifier = Modifier.testTag("kofi_support_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Favorite,
-                    contentDescription = stringResource(R.string.cd_support),
-                    tint = ErrorRed,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-        }
+        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
@@ -687,16 +648,5 @@ private fun queryDisplayName(context: Context, uri: Uri): String? {
             }
     } catch (_: Exception) {
         null
-    }
-}
-
-private fun openExternalUrl(context: Context, url: String) {
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        // No browser installed.
     }
 }

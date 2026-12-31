@@ -75,8 +75,14 @@
     <string name="miss_trigger_title">ERRORE FATALE</string>
     <string name="miss_trigger_text">Toccare spazi vuoti o lasciare cadere i tile senza toccarli termina subito la partita.</string>
     <string name="got_it_lets_play">CHIARO, GIOCHIAMO!</string>
-    <string name="cd_github">Apri repository GitHub</string>
-    <string name="cd_support">Supporta su Ko-fi</string>
+    <string name="background_section">SFONDO</string>
+    <string name="background_image">Immagine di sfondo</string>
+    <string name="background_default">Sfondo del tema predefinito</string>
+    <string name="background_custom">Immagine personalizzata attiva</string>
+    <string name="choose_image">Scegli immagine</string>
+    <string name="clear_background">Rimuovi</string>
+    <string name="background_error">Impossibile caricare l\'immagine selezionata.</string>
+    <string name="cd_background_preview">Anteprima dello sfondo selezionato</string>
     <string name="cd_home_tab">Home</string>
     <string name="cd_settings_tab">Impostazioni</string>
     <string name="cd_play_song">Riproduci canzone</string>
@@ -86,4 +92,5 @@
     <string name="cd_resume">Riprendi</string>
     <string name="cd_star_filled">Stella ottenuta</string>
     <string name="cd_star_empty">Stella non ottenuta</string>
+    <string name="error_audio_unplayable">Impossibile riprodurre questo file audio. Prova a reimportarlo.</string>
 </resources>

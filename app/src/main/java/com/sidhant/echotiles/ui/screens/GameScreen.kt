@@ -2,6 +2,7 @@ package com.sidhant.echotiles.ui.screens
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -99,7 +100,8 @@ private class GameEngineState(
     val song: SongItem,
     private val storage: StorageService,
     private val audioService: AudioService,
-    private val haptics: Haptics
+    private val haptics: Haptics,
+    private val onPlaybackError: () -> Unit
 ) {
     val allowMistakes: Boolean = storage.getAllowMistakes()
     val fastSpeed: Boolean = storage.getFastSpeed()
@@ -365,21 +367,26 @@ private class GameEngineState(
     }
 
     private fun startGame() {
-        status = GameStatus.PLAYING
-        if (song.audioSource.isNotEmpty()) {
-            audioService.playSong(
-                audioSource = song.audioSource,
-                onDurationReady = { durMs ->
-                    audioDurationMs = durMs
-                    val calcNotes = ((durMs / 1000.0) * ((song.bpm / 120.0) * 2.3)).roundToInt()
-                    if (calcNotes > totalNotes) totalNotes = calcNotes
-                },
-                onComplete = {
-                    songAudioFinished = true
-                    songProgress = 1.0f
-                }
-            )
+        if (song.audioSource.isBlank()) {
+            onPlaybackError()
+            return
         }
+        status = GameStatus.PLAYING
+        audioService.playSong(
+            audioSource = song.audioSource,
+            onDurationReady = { durMs ->
+                audioDurationMs = durMs
+                val calcNotes = ((durMs / 1000.0) * ((song.bpm / 120.0) * 2.3)).roundToInt()
+                if (calcNotes > totalNotes) totalNotes = calcNotes
+            },
+            onComplete = {
+                songAudioFinished = true
+                songProgress = 1.0f
+            },
+            onError = {
+                onPlaybackError()
+            }
+        )
     }
 
     fun pauseGame() {
@@ -607,8 +614,19 @@ fun GameScreen(
     val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val unplayableMessage = stringResource(R.string.error_audio_unplayable)
     val engine = remember(song.id) {
-        GameEngineState(song = song, storage = storage, audioService = audioService, haptics = haptics)
+        GameEngineState(
+            song = song,
+            storage = storage,
+            audioService = audioService,
+            haptics = haptics,
+            onPlaybackError = {
+                audioService.stopSong()
+                Toast.makeText(context, unplayableMessage, Toast.LENGTH_SHORT).show()
+                onExit()
+            }
+        )
     }
 
     val startLabel = stringResource(R.string.start)
@@ -689,7 +707,7 @@ fun GameScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(Color.Transparent)
             .testTag("game_screen")
     ) {
         // Full-bleed interactive 4-lane game canvas

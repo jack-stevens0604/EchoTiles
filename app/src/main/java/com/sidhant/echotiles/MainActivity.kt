@@ -45,6 +45,7 @@ import com.sidhant.echotiles.service.AudioService
 import com.sidhant.echotiles.service.Haptics
 import com.sidhant.echotiles.service.SongCatalog
 import com.sidhant.echotiles.service.StorageService
+import com.sidhant.echotiles.ui.components.EchoBackgroundLayer
 import com.sidhant.echotiles.ui.screens.GameScreen
 import com.sidhant.echotiles.ui.screens.HomeScreen
 import com.sidhant.echotiles.ui.screens.HowToPlayScreen
@@ -146,122 +147,143 @@ private fun EchoTilesRoot(
     var currentScreen by remember { mutableStateOf<AppScreen>(AppScreen.Main) }
     var currentTab by remember { mutableIntStateOf(0) }
     var songs by remember { mutableStateOf(SongCatalog.getSongs(storage)) }
+    val backgroundImagePath by storage.backgroundImagePathFlow.collectAsStateWithLifecycle()
+    val hasCustomBg = !backgroundImagePath.isNullOrBlank()
+    val theme = LocalEchoTheme.current
 
     fun refreshSongs() {
         songs = SongCatalog.getSongs(storage)
     }
 
-    when (val screen = currentScreen) {
-        AppScreen.Main -> {
-            val theme = LocalEchoTheme.current
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(theme.background)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    if (currentTab == 0) {
-                        HomeScreen(
-                            songs = songs,
-                            storage = storage,
-                            haptics = haptics,
-                            onPlaySong = { song ->
-                                currentScreen = AppScreen.Playing(song)
-                            },
-                            onOpenHowToPlay = {
-                                currentScreen = AppScreen.HowToPlay
-                            },
-                            onSongsChanged = { refreshSongs() }
-                        )
-                    } else {
-                        SettingsScreen(
-                            storage = storage,
-                            haptics = haptics,
-                            onScoresReset = { refreshSongs() }
-                        )
-                    }
-                }
-
-                // Minimalist icon-only bottom navigation bar matching original app
+    EchoBackgroundLayer(
+        backgroundImagePath = backgroundImagePath,
+        scrimAlphaOverride = when (currentScreen) {
+            is AppScreen.Playing -> if (theme.isDark) 0.56f else 0.62f
+            else -> null
+        }
+    ) {
+        when (val screen = currentScreen) {
+            AppScreen.Main -> {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(theme.cardBg)
-                        .navigationBarsPadding()
+                        .fillMaxSize()
+                        .background(Color.Transparent)
                 ) {
-                    Box(
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (currentTab == 0) {
+                            HomeScreen(
+                                songs = songs,
+                                storage = storage,
+                                haptics = haptics,
+                                onPlaySong = { song ->
+                                    if (songs.isNotEmpty() &&
+                                        song.audioSource.isNotBlank() &&
+                                        songs.any { it.id == song.id }
+                                    ) {
+                                        currentScreen = AppScreen.Playing(song)
+                                    }
+                                },
+                                onOpenHowToPlay = {
+                                    currentScreen = AppScreen.HowToPlay
+                                },
+                                onSongsChanged = { refreshSongs() }
+                            )
+                        } else {
+                            SettingsScreen(
+                                storage = storage,
+                                haptics = haptics,
+                                onScoresReset = { refreshSongs() }
+                            )
+                        }
+                    }
+
+                    // Minimalist icon-only bottom navigation bar matching original app
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(1.5.dp)
-                            .background(theme.border)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                            .background(theme.cardBg.copy(alpha = if (hasCustomBg) 0.92f else 1f))
+                            .navigationBarsPadding()
                     ) {
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp)
-                                .clickable {
-                                    haptics.select()
-                                    currentTab = 0
-                                    refreshSongs()
-                                }
-                                .testTag("nav_home_tab"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Home,
-                                contentDescription = stringResource(R.string.cd_home_tab),
-                                tint = if (currentTab == 0) theme.playBg else theme.textMuted,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        Box(
+                                .fillMaxWidth()
+                                .height(1.5.dp)
+                                .background(theme.border)
+                        )
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp)
-                                .clickable {
-                                    haptics.select()
-                                    currentTab = 1
-                                }
-                                .testTag("nav_settings_tab"),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.cd_settings_tab),
-                                tint = if (currentTab == 1) theme.playBg else theme.textMuted,
-                                modifier = Modifier.size(26.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp)
+                                    .clickable {
+                                        haptics.select()
+                                        currentTab = 0
+                                        refreshSongs()
+                                    }
+                                    .testTag("nav_home_tab"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Home,
+                                    contentDescription = stringResource(R.string.cd_home_tab),
+                                    tint = if (currentTab == 0) theme.playBg else theme.textMuted,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp)
+                                    .clickable {
+                                        haptics.select()
+                                        currentTab = 1
+                                    }
+                                    .testTag("nav_settings_tab"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = stringResource(R.string.cd_settings_tab),
+                                    tint = if (currentTab == 1) theme.playBg else theme.textMuted,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        AppScreen.HowToPlay -> {
-            HowToPlayScreen(
-                haptics = haptics,
-                onBack = { currentScreen = AppScreen.Main }
-            )
-        }
+            AppScreen.HowToPlay -> {
+                HowToPlayScreen(
+                    haptics = haptics,
+                    onBack = { currentScreen = AppScreen.Main }
+                )
+            }
 
-        is AppScreen.Playing -> {
-            GameScreen(
-                song = screen.song,
-                storage = storage,
-                audioService = audioService,
-                haptics = haptics,
-                onExit = {
-                    refreshSongs()
-                    currentScreen = AppScreen.Main
+            is AppScreen.Playing -> {
+                if (songs.isEmpty() || screen.song.audioSource.isBlank()) {
+                    LaunchedEffect(Unit) {
+                        currentScreen = AppScreen.Main
+                    }
+                } else {
+                    GameScreen(
+                        song = screen.song,
+                        storage = storage,
+                        audioService = audioService,
+                        haptics = haptics,
+                        onExit = {
+                            refreshSongs()
+                            currentScreen = AppScreen.Main
+                        }
+                    )
                 }
-            )
+            }
         }
     }
 }

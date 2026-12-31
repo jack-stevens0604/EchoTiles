@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/echo_launcher_art"
+        android:drawable="@drawable/echo_tiles_icon_1798679534536"
         android:gravity="center" />
 </layer-list>

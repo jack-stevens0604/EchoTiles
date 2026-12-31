@@ -72,7 +72,7 @@ fun HowToPlayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(Color.Transparent)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {

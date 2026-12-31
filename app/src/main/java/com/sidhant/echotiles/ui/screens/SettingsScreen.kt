@@ -1,9 +1,16 @@
 package com.sidhant.echotiles.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,11 +21,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,10 +44,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -49,11 +63,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sidhant.echotiles.R
 import com.sidhant.echotiles.service.Haptics
 import com.sidhant.echotiles.service.StorageService
+import com.sidhant.echotiles.ui.components.rememberBackgroundImageBitmap
 import com.sidhant.echotiles.ui.theme.AppThemeId
 import com.sidhant.echotiles.ui.theme.EchoThemes
 import com.sidhant.echotiles.ui.theme.ErrorRed
 import com.sidhant.echotiles.ui.theme.FredokaFontFamily
 import com.sidhant.echotiles.ui.theme.LocalEchoTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
@@ -63,16 +81,36 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalEchoTheme.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val hapticEnabled by storage.hapticEnabledFlow.collectAsStateWithLifecycle()
     val allowMistakes by storage.allowMistakesFlow.collectAsStateWithLifecycle()
     val fastSpeed by storage.fastSpeedFlow.collectAsStateWithLifecycle()
     val currentLocale by storage.localeCodeFlow.collectAsStateWithLifecycle()
+    val backgroundImagePath by storage.backgroundImagePathFlow.collectAsStateWithLifecycle()
+    val backgroundBitmap = rememberBackgroundImageBitmap(backgroundImagePath)
+    val bgErrorText = stringResource(R.string.background_error)
     var showResetDialog by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    storage.saveBackgroundImageFromUri(context, uri)
+                }
+                if (!saved) {
+                    Toast.makeText(context, bgErrorText, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(theme.background)
+            .background(Color.Transparent)
             .statusBarsPadding()
     ) {
         Text(
@@ -165,6 +203,146 @@ fun SettingsScreen(
                         )
                         if (index < EchoThemes.All.lastIndex) {
                             SettingsDivider()
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(28.dp))
+            }
+
+            item {
+                SectionLabel(stringResource(R.string.background_section))
+                SettingsCard {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(theme.surfaceVariant)
+                                    .border(1.dp, theme.border, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (backgroundBitmap != null) {
+                                    Image(
+                                        bitmap = backgroundBitmap,
+                                        contentDescription = stringResource(R.string.cd_background_preview),
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Image,
+                                        contentDescription = null,
+                                        tint = theme.textMuted,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.background_image),
+                                    style = TextStyle(
+                                        fontFamily = FredokaFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp,
+                                        color = theme.textPrimary
+                                    )
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (backgroundBitmap != null) R.string.background_custom
+                                        else R.string.background_default
+                                    ),
+                                    style = TextStyle(
+                                        fontFamily = FredokaFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = theme.textMuted
+                                    )
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    haptics.select()
+                                    imagePicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("choose_background_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = theme.playBg,
+                                    contentColor = Color.White
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.choose_image),
+                                    maxLines = 1,
+                                    style = TextStyle(
+                                        fontFamily = FredokaFontFamily,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 13.sp
+                                    )
+                                )
+                            }
+
+                            if (backgroundBitmap != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        haptics.select()
+                                        storage.clearBackgroundImage()
+                                    },
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("clear_background_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.5.dp, theme.border),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = theme.textPrimary
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.clear_background),
+                                        maxLines = 1,
+                                        style = TextStyle(
+                                            fontFamily = FredokaFontFamily,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
                 }

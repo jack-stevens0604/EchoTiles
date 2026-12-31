@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
-import com.sidhant.echotiles.R
 
 class AudioService(
     private val context: Context,
@@ -19,9 +18,14 @@ class AudioService(
     fun playSong(
         audioSource: String,
         onDurationReady: (Int) -> Unit,
-        onComplete: () -> Unit
+        onComplete: () -> Unit,
+        onError: (() -> Unit)? = null
     ) {
         stopSong()
+        if (audioSource.isBlank()) {
+            onError?.invoke()
+            return
+        }
         if (!storage.getSoundEnabled()) return
         onCompleteCallback = onComplete
 
@@ -36,20 +40,14 @@ class AudioService(
                 onCompleteCallback?.invoke()
             }
             setOnErrorListener { _, _, _ ->
+                onError?.invoke()
                 true
             }
         }
 
         try {
-            if (audioSource == SongCatalog.DEFAULT_BRAIN_DANCE_SOURCE) {
-                val afd = context.resources.openRawResourceFd(R.raw.brain_dance)
-                afd.use {
-                    player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
-                }
-            } else {
-                val uri = Uri.parse(audioSource)
-                player.setDataSource(context, uri)
-            }
+            val uri = Uri.parse(audioSource)
+            player.setDataSource(context, uri)
             player.prepare()
             currentDurationMs = player.duration.coerceAtLeast(0)
             isPrepared = true
@@ -64,6 +62,7 @@ class AudioService(
             } catch (_: Exception) {}
             mediaPlayer = null
             isPrepared = false
+            onError?.invoke()
         }
     }
 

@@ -2,11 +2,20 @@ package com.sidhant.echotiles.service
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.net.Uri
+import android.os.Build
 import com.sidhant.echotiles.model.SongItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.max
 
 class StorageService(context: Context) {
     private val prefs: SharedPreferences =
@@ -26,6 +35,91 @@ class StorageService(context: Context) {
 
     private val _fastSpeed = MutableStateFlow(getFastSpeed())
     val fastSpeedFlow: StateFlow<Boolean> = _fastSpeed.asStateFlow()
+
+    private val _backgroundImagePath = MutableStateFlow(getBackgroundImagePath())
+    val backgroundImagePathFlow: StateFlow<String?> = _backgroundImagePath.asStateFlow()
+
+    fun getBackgroundImagePath(): String? {
+        val path = prefs.getString(KEY_BACKGROUND_IMAGE, null) ?: return null
+        return if (File(path).exists()) path else null
+    }
+
+    fun saveBackgroundImageFromUri(context: Context, uri: Uri): Boolean {
+        return try {
+            val resolver = context.applicationContext.contentResolver
+
+            // Read dimensions first to compute safe downsampling
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            }
+            val maxDim = max(bounds.outWidth, bounds.outHeight)
+            var sampleSize = 1
+            while (maxDim / sampleSize > 1920) {
+                sampleSize *= 2
+            }
+
+            val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val rawBitmap = resolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: return false
+
+            val rotationDegrees = try {
+                resolver.openInputStream(uri)?.use { stream ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        val exif = ExifInterface(stream)
+                        when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                            else -> 0f
+                        }
+                    } else {
+                        0f
+                    }
+                } ?: 0f
+            } catch (_: Exception) {
+                0f
+            }
+
+            val finalBitmap = if (rotationDegrees != 0f) {
+                val matrix = Matrix().apply { postRotate(rotationDegrees) }
+                Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
+                    .also { if (it !== rawBitmap) rawBitmap.recycle() }
+            } else {
+                rawBitmap
+            }
+
+            // Delete previous saved background file if any
+            prefs.getString(KEY_BACKGROUND_IMAGE, null)?.let { oldPath ->
+                try {
+                    File(oldPath).delete()
+                } catch (_: Exception) {}
+            }
+
+            val outFile = File(context.applicationContext.filesDir, "custom_bg_${System.currentTimeMillis()}.jpg")
+            FileOutputStream(outFile).use { out ->
+                finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            }
+            finalBitmap.recycle()
+
+            prefs.edit().putString(KEY_BACKGROUND_IMAGE, outFile.absolutePath).apply()
+            _backgroundImagePath.value = outFile.absolutePath
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun clearBackgroundImage() {
+        prefs.getString(KEY_BACKGROUND_IMAGE, null)?.let { oldPath ->
+            try {
+                File(oldPath).delete()
+            } catch (_: Exception) {}
+        }
+        prefs.edit().remove(KEY_BACKGROUND_IMAGE).apply()
+        _backgroundImagePath.value = null
+    }
 
     fun getThemeId(): String = prefs.getString(KEY_THEME, "amoled") ?: "amoled"
 
@@ -141,5 +235,6 @@ class StorageService(context: Context) {
         private const val KEY_BEST_COMBO = "best_combo"
         private const val KEY_CUSTOM_SONGS = "custom_songs"
         private const val KEY_LOCALE = "locale_code"
+        private const val KEY_BACKGROUND_IMAGE = "background_image_path"
     }
 }
