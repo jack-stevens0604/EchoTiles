@@ -1,0 +1,6 @@
+{
+  "name": "Echo Tiles",
+  "description": "Play piano tiles to your own music. Offline, private, and ad-free.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
