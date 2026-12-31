@@ -95,6 +95,8 @@ import kotlin.random.Random
 private const val TARGET_LINE_FACTOR = 0.80f
 private const val TILE_HEIGHT_FACTOR = 0.20f
 private const val DEFAULT_BEAT_GAP = 0.06f
+private const val MAX_SCROLL_SPEED_NORMAL = 0.85f
+private const val MAX_SCROLL_SPEED_FAST = 1.05f
 
 private class GameEngineState(
     val song: SongItem,
@@ -297,7 +299,9 @@ private class GameEngineState(
         }
 
         val startMultiplier = if (fastSpeed) 1.5f else 1.0f
-        val currentSpeed = baseScrollSpeed * (startMultiplier + songProgress.toDouble().pow(2.5).toFloat() * 1.50f)
+        val maxScrollSpeed = if (fastSpeed) MAX_SCROLL_SPEED_FAST else MAX_SCROLL_SPEED_NORMAL
+        val uncappedSpeed = baseScrollSpeed * (startMultiplier + songProgress.toDouble().pow(2.5).toFloat() * 1.50f)
+        val currentSpeed = uncappedSpeed.coerceAtMost(maxScrollSpeed)
 
         for (tile in tiles) {
             tile.y += currentSpeed * dt
