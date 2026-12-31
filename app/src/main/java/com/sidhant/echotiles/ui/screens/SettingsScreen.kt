@@ -86,7 +86,6 @@ fun SettingsScreen(
     val hapticEnabled by storage.hapticEnabledFlow.collectAsStateWithLifecycle()
     val allowMistakes by storage.allowMistakesFlow.collectAsStateWithLifecycle()
     val fastSpeed by storage.fastSpeedFlow.collectAsStateWithLifecycle()
-    val currentLocale by storage.localeCodeFlow.collectAsStateWithLifecycle()
     val backgroundImagePath by storage.backgroundImagePathFlow.collectAsStateWithLifecycle()
     val backgroundBitmap = rememberBackgroundImageBitmap(backgroundImagePath)
     val bgErrorText = stringResource(R.string.background_error)
@@ -347,42 +346,6 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(28.dp))
-            }
-
-            item {
-                SectionLabel(stringResource(R.string.language_section))
-                SettingsCard {
-                    SelectableRow(
-                        title = stringResource(R.string.system_default),
-                        selected = currentLocale == null,
-                        onClick = {
-                            haptics.select()
-                            storage.setLocaleCode(null)
-                        },
-                        testTag = "lang_system"
-                    )
-                    SettingsDivider()
-                    SelectableRow(
-                        title = stringResource(R.string.lang_english),
-                        selected = currentLocale == "en",
-                        onClick = {
-                            haptics.select()
-                            storage.setLocaleCode("en")
-                        },
-                        testTag = "lang_en"
-                    )
-                    SettingsDivider()
-                    SelectableRow(
-                        title = stringResource(R.string.lang_italian),
-                        selected = currentLocale == "it",
-                        onClick = {
-                            haptics.select()
-                            storage.setLocaleCode("it")
-                        },
-                        testTag = "lang_it"
-                    )
-                }
-                Spacer(modifier = Modifier.height(32.dp))
             }
 
             item {

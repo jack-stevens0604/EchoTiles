@@ -24,9 +24,6 @@ class StorageService(context: Context) {
     private val _themeId = MutableStateFlow(getThemeId())
     val themeIdFlow: StateFlow<String> = _themeId.asStateFlow()
 
-    private val _localeCode = MutableStateFlow(getLocaleCode())
-    val localeCodeFlow: StateFlow<String?> = _localeCode.asStateFlow()
-
     private val _hapticEnabled = MutableStateFlow(getHapticEnabled())
     val hapticEnabledFlow: StateFlow<Boolean> = _hapticEnabled.asStateFlow()
 
@@ -128,15 +125,6 @@ class StorageService(context: Context) {
         _themeId.value = themeId
     }
 
-    fun getLocaleCode(): String? = prefs.getString(KEY_LOCALE, null)
-
-    fun setLocaleCode(value: String?) {
-        prefs.edit().apply {
-            if (value == null) remove(KEY_LOCALE) else putString(KEY_LOCALE, value)
-        }.apply()
-        _localeCode.value = value
-    }
-
     fun getHapticEnabled(): Boolean = prefs.getBoolean(KEY_HAPTIC, true)
 
     fun setHapticEnabled(value: Boolean) {
@@ -234,7 +222,6 @@ class StorageService(context: Context) {
         private const val KEY_SOUND = "sound_enabled"
         private const val KEY_BEST_COMBO = "best_combo"
         private const val KEY_CUSTOM_SONGS = "custom_songs"
-        private const val KEY_LOCALE = "locale_code"
         private const val KEY_BACKGROUND_IMAGE = "background_image_path"
     }
 }

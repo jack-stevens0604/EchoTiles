@@ -24,10 +24,6 @@
     <string name="speed_normal">Normal</string>
     <string name="speed_fast">Fast</string>
     <string name="theme_section">THEME</string>
-    <string name="language_section">LANGUAGE</string>
-    <string name="system_default">System default</string>
-    <string name="lang_english">English</string>
-    <string name="lang_italian">Italiano</string>
     <string name="reset_high_scores">RESET HIGH SCORES</string>
     <string name="reset_scores_title">Reset Scores?</string>
     <string name="reset_scores_message">Are you sure you want to reset all saved high scores and stars?</string>

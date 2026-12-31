@@ -1,7 +1,5 @@
 package com.sidhant.echotiles
 
-import android.content.Context
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,7 +21,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,7 +48,6 @@ import com.sidhant.echotiles.ui.screens.SettingsScreen
 import com.sidhant.echotiles.ui.theme.EchoTilesTheme
 import com.sidhant.echotiles.ui.theme.EchoThemes
 import com.sidhant.echotiles.ui.theme.LocalEchoTheme
-import java.util.Locale
 
 private sealed interface AppScreen {
     data object Main : AppScreen
@@ -72,7 +66,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeIdName by storage.themeIdFlow.collectAsStateWithLifecycle()
-            val localeCode by storage.localeCodeFlow.collectAsStateWithLifecycle()
             val theme = remember(themeIdName) { EchoThemes.fromName(themeIdName) }
 
             LaunchedEffect(theme.isDark) {
@@ -87,54 +80,14 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            LocalizedContextProvider(localeCode = localeCode) {
-                EchoTilesTheme(themeData = theme) {
-                    EchoTilesRoot(
-                        storage = storage,
-                        audioService = audioService,
-                        haptics = haptics
-                    )
-                }
+            EchoTilesTheme(themeData = theme) {
+                EchoTilesRoot(
+                    storage = storage,
+                    audioService = audioService,
+                    haptics = haptics
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun LocalizedContextProvider(
-    localeCode: String?,
-    content: @Composable () -> Unit
-) {
-    val baseContext = LocalContext.current
-    val baseConfig = LocalConfiguration.current
-
-    val localizedContext = remember(baseContext, baseConfig, localeCode) {
-        if (localeCode.isNullOrBlank()) {
-            baseContext
-        } else {
-            val locale = Locale.forLanguageTag(localeCode)
-            val config = Configuration(baseConfig).apply {
-                setLocale(locale)
-            }
-            baseContext.createConfigurationContext(config)
-        }
-    }
-
-    val localizedConfig = remember(baseConfig, localeCode) {
-        if (localeCode.isNullOrBlank()) {
-            baseConfig
-        } else {
-            Configuration(baseConfig).apply {
-                setLocale(Locale.forLanguageTag(localeCode))
-            }
-        }
-    }
-
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides localizedConfig
-    ) {
-        content()
     }
 }
 

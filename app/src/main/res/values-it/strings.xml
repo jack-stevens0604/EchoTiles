@@ -24,10 +24,6 @@
     <string name="speed_normal">Normale</string>
     <string name="speed_fast">Veloce</string>
     <string name="theme_section">TEMA</string>
-    <string name="language_section">LINGUA</string>
-    <string name="system_default">Lingua di sistema</string>
-    <string name="lang_english">English</string>
-    <string name="lang_italian">Italiano</string>
     <string name="reset_high_scores">AZZERA RECORD</string>
     <string name="reset_scores_title">Azzerare i record?</string>
     <string name="reset_scores_message">Vuoi davvero azzerare tutti i record e le stelle salvate?</string>
